@@ -142,9 +142,12 @@ export function media(m: any, size: 'large' | 'medium' | 'small' | 'xlarge' | nu
   if (!m || typeof m !== 'object' || !m.url) return null
   const { mediaUrl, cmsUrl } = { ...useRuntimeConfig().public, cmsUrl: useRuntimeConfig().cmsUrl }
   const base = (mediaUrl || cmsUrl || '').replace(/\/$/, '')
-  const f = size && m.formats && m.formats[size] ? m.formats[size] : m
+  // "full size" = the 1920px web copy when there is one: much lighter than the camera original, and it still
+  // works for the few uploads whose original file never reached storage (re-uploads renamed "…-1.jpg")
+  const big = m.formats?.xlarge?.url ? m.formats.xlarge : m
+  const f = size && m.formats?.[size]?.url ? m.formats[size] : big
   const url = /^https?:/.test(f.url) ? f.url : `${base}${f.url}`
-  const full = /^https?:/.test(m.url) ? m.url : `${base}${m.url}`
+  const full = /^https?:/.test(big.url) ? big.url : `${base}${big.url}`
   return { url, full, alt: m.alternativeText || '', caption: m.caption || '', width: f.width || null, height: f.height || null, mime: m.mime || '' }
 }
 

@@ -2,17 +2,22 @@
 const route = useRoute()
 const slug = String(route.params.slug)
 const { data, error } = await useFetch(`/api/articles/${slug}`)
-if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Article not found', fatal: true })
+// a missing article shows the normal "not found" page with a real 404 (throwing here gave visitors raw JSON on Vercel)
+const missing = !!error.value || !data.value
+if (missing) { const ev = useRequestEvent(); if (ev) setResponseStatus(ev, 404) }
 const a = computed(() => data.value!.article)
 const { data: home } = await useFetch('/api/home', { key: 'home' })
 const cfg = useRuntimeConfig()
 const minutes = computed(() => a.value.minutes || readingMinutes(a.value.body))
-useSeoMeta({
-  title: () => `${a.value.seo_title || a.value.title} | Datuk Dr Inder`,
+// SEO titles imported from the old site already end in "- Klinik Dr Inder" etc.; don't repeat the name
+const brandless = (t: string) => { let x = String(t || '').trim(), y; do { y = x; x = x.replace(/\s*[-|–—]\s*(Klinik\s+)?(Datuk\s+)?Dr\.?\s+Inder\s*$/i, '') } while (x !== y); return x }
+if (missing) useSeoMeta({ title: 'Page not found | Datuk Dr Inder', robots: 'noindex' })
+else useSeoMeta({
+  title: () => `${brandless(a.value.seo_title || a.value.title)} | Datuk Dr Inder`,
   description: () => a.value.seo_description || a.value.excerpt,
   ogType: 'article', ogImage: () => a.value.cover?.url, twitterCard: 'summary_large_image',
 })
-useHead({
+if (!missing) useHead({
   link: [{ rel: 'canonical', href: `${cfg.public.siteUrl}/journal/${slug}` }],
   script: [{ type: 'application/ld+json', innerHTML: JSON.stringify({
     '@context': 'https://schema.org', '@type': 'MedicalWebPage', headline: a.value.title, description: a.value.excerpt,
@@ -24,7 +29,8 @@ useHead({
 })
 </script>
 <template>
-  <div v-if="data">
+  <NotFoundBlock v-if="missing" />
+  <div v-else>
     <section class="page-hero">
       <div class="wrap">
         <div class="crumbs"><NuxtLink to="/">Home</NuxtLink> / <NuxtLink to="/journal">Journal</NuxtLink></div>

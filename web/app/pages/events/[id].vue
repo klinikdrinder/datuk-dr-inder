@@ -2,9 +2,11 @@
 /** One event: cover, what it was, key facts, every photo (opens full size) and more events. */
 const route = useRoute()
 const { data: ev, error } = await useFetch(() => `/api/events/${route.params.id}`)
-if (error.value || !ev.value) throw createError({ statusCode: 404, statusMessage: 'Event not found', fatal: true })
+// a missing event shows the normal "not found" page with a real 404 (throwing here gave visitors raw JSON on Vercel)
+const missing = !!error.value || !ev.value
+if (missing) { const rq = useRequestEvent(); if (rq) setResponseStatus(rq, 404) }
 // one address per event: /events/4 or an old title → the current /events/4-current-title
-if (ev.value.path && route.path !== ev.value.path) await navigateTo(ev.value.path, { redirectCode: 301, replace: true })
+else if (ev.value!.path && route.path !== ev.value!.path) await navigateTo(ev.value!.path, { redirectCode: 301, replace: true })
 
 const e = computed(() => ev.value!)
 const { open } = useLightbox()
@@ -25,7 +27,8 @@ const hasDetails = computed(() => (e.value.details || []).length > 0)
 const photos = computed(() => e.value.photos || [])
 const lb = computed(() => photos.value.map((p: any) => ({ url: p.full || p.url, alt: p.alt || e.value.title, caption: p.caption || e.value.title })))
 
-useSeoMeta({
+if (missing) useSeoMeta({ title: 'Page not found | Datuk Dr Inder', robots: 'noindex' })
+else useSeoMeta({
   title: () => `${e.value.title} | Events | Datuk Dr Inder`,
   description: () => e.value.summary || `Photos from ${e.value.title}${place.value ? `, ${place.value}` : ''}${when.value ? `, ${when.value}` : ''}, attended by Datuk Dr Inderjit Kaur.`,
   ogImage: () => e.value.cover?.full || e.value.cover?.url,
@@ -33,7 +36,8 @@ useSeoMeta({
 </script>
 
 <template>
-  <div>
+  <NotFoundBlock v-if="missing" />
+  <div v-else>
     <section class="evd-hero">
       <img v-if="e.cover" class="evd-bg" :src="e.cover.full || e.cover.url" :alt="e.cover.alt || e.title" fetchpriority="high">
       <div class="evd-shade" />
