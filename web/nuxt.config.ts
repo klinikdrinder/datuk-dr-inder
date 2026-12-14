@@ -10,7 +10,7 @@ export default defineNuxtConfig({
     formSecret: '', // NUXT_FORM_SECRET (same value as FORM_SECRET in the CMS)
     revalidateSecret: '', // NUXT_REVALIDATE_SECRET (same value as REVALIDATE_SECRET in the admin)
     public: {
-      siteUrl: 'https://datukdrinder.com', // NUXT_PUBLIC_SITE_URL
+      siteUrl: 'https://www.datukdrinder.com', // NUXT_PUBLIC_SITE_URL
       mediaUrl: '', // NUXT_PUBLIC_MEDIA_URL e.g. https://cms.datukdrinder.com
     },
   },
